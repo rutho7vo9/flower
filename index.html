@@ -1,0 +1,165 @@
+lor: #ff9e64; }
+    .str { color: #9ece6a; }
+    .op { color: #89ddff; }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div class="code-window" id="codeWindow">
+    <div class="code-header">
+      <div class="traffic-lights">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+      </div>
+      <div class="file-title">bloom.py — main()</div>
+      <div class="close-icon" id="closeBtn">×</div>
+    </div>
+    <div class="code-body" id="codeContainer"></div>
+  </div>
+
+  <script>
+    // Полная настройка Telegram Web App API
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.disableVerticalSwipes) {
+        tg.disableVerticalSwipes();
+      }
+      if (tg.setHeaderColor) {
+        tg.setHeaderColor('#050507');
+      }
+      if (tg.setBackgroundColor) {
+        tg.setBackgroundColor('#050507');
+      }
+      if (tg.setBottomBarColor) {
+        tg.setBottomBarColor('#050507');
+      }
+    }
+
+    // Закрытие мини-приложения по нажатию на крестик в декоративном окне
+    document.getElementById('closeBtn').addEventListener('click', () => {
+      if (tg && tg.close) {
+        tg.close();
+      }
+    });
+
+    // Подсветка синтаксиса для нижнего окна
+    const CODE_SNIPPETS = [
+      [5,  '<span class="kw">def</span> <span class="fn">petal</span>(layer, i, u, v, bloom):'],
+      [6,  '    k, length <span class="op">=</span> LAYERS[layer]'],
+      [7,  '    phi <span class="op">=</span> <span class="num">2</span> <span class="op">*</span> math.pi <span class="op">*</span> i <span class="op">/</span> k <span class="op">+</span> layer <span class="op">*</span> <span class="num">0.07</span>'],
+      [8,  '    tilt <span class="op">=</span> mix(<span class="num">0.06</span>, <span class="num">0.30</span> <span class="op">+</span> layer <span class="op">*</span> <span class="num">0.21</span>, ease(bloom))'],
+      [9,  '    a <span class="op">=</span> tilt <span class="op">+</span> curve(u, v) <span class="op">*</span> bloom'],
+      [10, '    width <span class="op">=</span> length <span class="op">*</span> math.sin(math.pi <span class="op">*</span> u) <span class="op">**</span> <span class="num">0.75</span>'],
+      [14, '<span class="kw">def</span> <span class="fn">shade</span>(normal, light<span class="op">=</span>(<span class="op">-</span><span class="num">0.45</span>, <span class="op">-</span><span class="num">0.70</span>, <span class="num">0.55</span>)):'],
+      [15, '    diffuse <span class="op">=</span> max(<span class="num">0.0</span>, dot(normal, light))'],
+      [16, '    <span class="kw">return</span> <span class="num">0.10</span> <span class="op">+</span> <span class="num">0.78</span> <span class="op">*</span> diffuse <span class="op">+</span> rim'],
+      [19, '<span class="kw">def</span> <span class="fn">render</span>(screen, t):'],
+      [20, '    bloom <span class="op">=</span> ease((t <span class="op">-</span> <span class="num">0.7</span>) <span class="op">/</span> <span class="num">4.3</span>)'],
+      [23, '    <span class="kw">for</span> layer, (k, _) <span class="kw">in</span> enumerate(LAYERS):'],
+      [29, '        ch <span class="op">=</span> WORD[(x <span class="op">+</span> y <span class="op">*</span> <span class="num">3</span>) <span class="op">%</span> len(WORD)]'],
+      [30, '        screen.put(x, y, ch, pink(shade(n)))'],
+      [31, '    screen.glow(radius<span class="op">=</span><span class="num">5</span>, strength<span class="op">=</span><span class="num">0.75</span>)'],
+      [40, '<span class="kw">def</span> <span class="fn">main</span>():'],
+      [41, '    screen <span class="op">=</span> Screen(title<span class="op">=</span><span class="str">"для тебя 🌸"</span>)'],
+      [43, '    <span class="kw">while</span> screen.open:'],
+      [44, '        t <span class="op">=</span> screen.time <span class="op">%</span> <span class="num">15</span>'],
+      [45, '        render(screen, t) <span class="kw">if</span> t <span class="op">&lt;</span> <span class="num">10.6</span> <span class="kw">else</span> dissolve(screen)'],
+      [46, '        screen.flip(fps<span class="op">=</span><span class="num">60</span>)']
+    ];
+
+    const codeContainer = document.getElementById('codeContainer');
+    function updateCodeBlock(phaseIndex) {
+      const start = phaseIndex % (CODE_SNIPPETS.length - 5);
+      let html = '';
+      for (let i = start; i < start + 6; i++) {
+        const [num, text] = CODE_SNIPPETS[i];
+        html += `<div class="code-line"><span class="ln">${num}</span><span>${text}</span></div>`;
+      }
+      codeContainer.innerHTML = html;
+    }
+    updateCodeBlock(0);
+
+    // Адаптивный расчёт сетки символов под экран смартфона
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const codeWindow = document.getElementById('codeWindow');
+
+    const WORD = 'для тебя ';
+    const LAYERS = [
+      [5, 0.42],
+      [7, 0.62],
+      [9, 0.80],
+      [11, 0.96],
+      [13, 1.10]
+    ];
+
+    let width = 0;
+    let height = 0;
+    let cellW = 7;
+    let cellH = 11;
+    let cols = 0;
+    let rows = 0;
+    let topOffset = 0;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = (tg && tg.viewportStableHeight) ? tg.viewportStableHeight : window.innerHeight;
+
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Учитываем системный отступ сверху (челка/Dynamic Island) и окно кода снизу
+      const safeTop = (tg && tg.contentSafeAreaInset && tg.contentSafeAreaInset.top) ? tg.contentSafeAreaInset.top : 0;
+      const bottomReserved = (codeWindow ? codeWindow.offsetHeight : 140) + 24;
+      topOffset = safeTop;
+
+      const usableHeight = Math.max(200, height - safeTop - bottomReserved);
+      cellW = width < 380 ? 6.0 : (width < 450 ? 6.8 : 7.5);
+      cellH = width < 380 ? 9.5 : (width < 450 ? 10.5 : 11.5);
+
+      cols = Math.floor(width / cellW);
+      rows = Math.floor(usableHeight / cellH);
+    }
+
+    window.addEventListener('resize', resize);
+    if (tg && tg.onEvent) {
+      tg.onEvent('viewportChanged', resize);
+    }
+    resize();
+
+    function easeOutCubic(x) {
+      const c = Math.max(0, Math.min(1, x));
+      return 1 - Math.pow(1 - c, 3);
+    }
+
+    function mix(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    let particles = [];
+    let wasDissolving = false;
+    let lastCodePhase = -1;
+
+    function buildFlowerPoints(t) {
+      const bloom = easeOutCubic((t - 0.3) / 4.2);
+      const yaw = t * 0.42;
+      const pitch = 0.48 + Math.sin(t * 0.6) * 0.08;
+
+      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+
+      const totalCells = cols * rows;
+      const zbuf = new Float32Array(totalCells);
+      zbuf.fill(-Infinity);
+      const grid = new Array(totalCells);
+
+      const scale = Math.min(cols * cellW, rows * cellH) * 0.43;
+      const cx = cols * 0.5;
+      const cy = rows * 0.52;
+
